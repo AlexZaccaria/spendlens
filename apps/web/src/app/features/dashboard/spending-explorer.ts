@@ -236,6 +236,9 @@ export class SpendingExplorer {
 
   protected onChartReady(chart: ECharts): void {
     this.chart = chart as unknown as LaidOutChart;
+    // The first render may have run before the chart was known (fallback labels): render again so
+    // the labels are fitted to the layout the chart has computed.
+    chart.setOption(this.options(), true);
   }
 
   /**
