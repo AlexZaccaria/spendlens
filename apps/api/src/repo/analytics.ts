@@ -229,7 +229,11 @@ export function summary(db: Db, range: DateRange, baseCurrency: string, today: s
     daily,
     largest,
     monthly: sparkMonths.map((month) => ({ month, expenseMinor: Math.max(0, spark.get(month) ?? 0) })),
-    changedAt: (db.prepare('SELECT max(updated_at) AS at FROM transactions WHERE date BETWEEN :from AND :to').get({ ...range }) as { at: string | null }).at,
+    changedAt: (
+      db
+        .prepare(`SELECT strftime('%Y-%m-%dT%H:%M:%fZ', max(updated_at)) AS at FROM transactions WHERE date BETWEEN :from AND :to`)
+        .get({ ...range }) as { at: string | null }
+    ).at,
   };
 }
 
