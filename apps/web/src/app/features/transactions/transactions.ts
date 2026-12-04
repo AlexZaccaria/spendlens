@@ -62,20 +62,26 @@ export class Transactions {
   protected readonly kindValue = computed<TransactionKind>(() => ((TRANSACTION_KINDS as readonly string[]).includes(this.kind() ?? '') ? (this.kind() as TransactionKind) : 'all'));
   protected readonly reviewOnly = computed(() => this.review() === 'true');
 
-  private readonly list = httpResource<TransactionPage>(() => ({
-    url: `${API}/transactions`,
-    params: clean({
-      q: this.q(),
-      category: this.category(),
-      from: this.range().from,
-      to: this.range().to,
-      kind: this.kindValue(),
-      review: this.reviewOnly() ? 'true' : undefined,
-      importId: this.importId(),
-      limit: this.limit(),
-      rev: this.revision.value(),
-    }),
-  }));
+  private readonly list = httpResource<TransactionPage>(() => {
+    // The default month depends on /meta (latest data month): wait for it instead of requesting the current month first.
+    const defaultMonth = !(this.from() || this.to() || this.period() === 'all' || this.importId() || this.q() || this.category());
+    const meta = this.state.meta;
+    if (defaultMonth && !meta.hasValue() && !meta.error()) return undefined;
+    return {
+      url: `${API}/transactions`,
+      params: clean({
+        q: this.q(),
+        category: this.category(),
+        from: this.range().from,
+        to: this.range().to,
+        kind: this.kindValue(),
+        review: this.reviewOnly() ? 'true' : undefined,
+        importId: this.importId(),
+        limit: this.limit(),
+        rev: this.revision.value(),
+      }),
+    };
+  });
   protected readonly page = linkedSignal<TransactionPage | undefined, TransactionPage | undefined>({
     source: () => this.list.value(),
     computation: (value, previous) => value ?? previous?.value,

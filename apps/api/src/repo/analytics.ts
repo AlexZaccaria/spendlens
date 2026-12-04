@@ -233,7 +233,13 @@ export function summary(db: Db, range: DateRange, baseCurrency: string, today: s
     // compare by their separator, not by time.
     changedAt: (
       db
-        .prepare(`SELECT max(strftime('%Y-%m-%dT%H:%M:%fZ', updated_at)) AS at FROM transactions WHERE date BETWEEN :from AND :to`)
+        .prepare(
+          `SELECT max(at) AS at FROM (
+             SELECT max(strftime('%Y-%m-%dT%H:%M:%fZ', updated_at)) AS at FROM transactions WHERE date BETWEEN :from AND :to
+             UNION ALL
+             SELECT max(deleted_at) AS at FROM transaction_deletions WHERE date BETWEEN :from AND :to
+           )`,
+        )
         .get({ ...range }) as { at: string | null }
     ).at,
   };
