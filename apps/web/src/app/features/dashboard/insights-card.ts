@@ -4,6 +4,12 @@ import { Icon } from '../../ui/icon';
 import type { Insight } from '@spendlens/contracts';
 import { I18n } from '../../core/i18n/i18n';
 
+/** Parses ISO or SQLite 'YYYY-MM-DD HH:MM:SS' (UTC, no zone) timestamps to epoch ms. */
+function toMs(value: string): number {
+  const v = value.trim().replace(' ', 'T');
+  return Date.parse(/(Z|[+-]\d{2}:?\d{2})$/.test(v) ? v : `${v}Z`);
+}
+
 /** The model's reading of the month, stored in both languages: switching language is instant. */
 @Component({
   selector: 'app-insights-card',
@@ -25,7 +31,11 @@ export class InsightsCard {
   protected readonly stale = computed(() => {
     const ins = this.insight();
     const changed = this.changedAt();
-    return !!ins && !!changed && changed > ins.generatedAt;
+    if (!ins || !changed) return false;
+    const changedMs = toMs(changed);
+    const generatedMs = toMs(ins.generatedAt);
+    if (Number.isNaN(changedMs) || Number.isNaN(generatedMs)) return false;
+    return changedMs > generatedMs;
   });
   readonly generate = output<void>();
 }
