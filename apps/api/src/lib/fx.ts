@@ -93,7 +93,7 @@ export async function rebase(db: Db, base: string): Promise<{ converted: number;
   for (const { currency } of fixedCurrencies) await prefetchRates(db, currency, base, [todayIso()]);
 
   const withItems = new Set((db.prepare('SELECT DISTINCT transaction_id AS id FROM transaction_items').all() as { id: string }[]).map((r) => r.id));
-  const update = db.prepare('UPDATE transactions SET base_amount_minor = ? WHERE id = ?');
+  const update = db.prepare("UPDATE transactions SET base_amount_minor = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?");
   let missing = 0;
   transaction(db, () => {
     setSetting(db, 'baseCurrency', base);
@@ -115,7 +115,7 @@ export async function backfillBaseAmounts(db: Db, base: string): Promise<number>
   const byCurrency = new Map<string, string[]>();
   for (const r of rows) byCurrency.set(r.currency, [...(byCurrency.get(r.currency) ?? []), r.date]);
   for (const [currency, dates] of byCurrency) await prefetchRates(db, currency, base, dates);
-  const update = db.prepare('UPDATE transactions SET base_amount_minor = ? WHERE id = ?');
+  const update = db.prepare("UPDATE transactions SET base_amount_minor = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?");
   let fixed = 0;
   for (const r of rows) {
     const converted = convertMinor(db, Number(r.amount_minor), r.currency, base, r.date);

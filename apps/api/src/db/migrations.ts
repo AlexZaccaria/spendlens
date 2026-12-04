@@ -226,4 +226,12 @@ export const MIGRATIONS: readonly string[] = [
     INSERT INTO transaction_deletions (date, deleted_at) VALUES (old.date, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
   END;
   `,
+
+  // v7 — moving a transaction to another date removes it from its old period, like a deletion: log the old date.
+  // Deletions made before v6 were never recorded and cannot be recovered.
+  /* sql */ `
+  CREATE TRIGGER transactions_date_change_log AFTER UPDATE OF date ON transactions WHEN old.date <> new.date BEGIN
+    INSERT INTO transaction_deletions (date, deleted_at) VALUES (old.date, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  `,
 ];
