@@ -229,9 +229,11 @@ export function summary(db: Db, range: DateRange, baseCurrency: string, today: s
     daily,
     largest,
     monthly: sparkMonths.map((month) => ({ month, expenseMinor: Math.max(0, spark.get(month) ?? 0) })),
+    // Each row normalised before the max: on raw text 'YYYY-MM-DD HH:MM:SS' and ISO 'YYYY-MM-DDTHH:MM:SS.sssZ'
+    // compare by their separator, not by time.
     changedAt: (
       db
-        .prepare(`SELECT strftime('%Y-%m-%dT%H:%M:%fZ', max(updated_at)) AS at FROM transactions WHERE date BETWEEN :from AND :to`)
+        .prepare(`SELECT max(strftime('%Y-%m-%dT%H:%M:%fZ', updated_at)) AS at FROM transactions WHERE date BETWEEN :from AND :to`)
         .get({ ...range }) as { at: string | null }
     ).at,
   };
