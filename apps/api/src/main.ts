@@ -17,9 +17,15 @@ sweeper.unref();
 // In production the API also serves the built Angular app, so one process runs everything.
 const webRoot = resolve(import.meta.dirname, '../../web/dist/web/browser');
 if (existsSync(webRoot)) {
-  const indexHtml = readFileSync(resolve(webRoot, 'index.html'), 'utf8');
   app.use('/*', serveStatic({ root: webRoot }));
-  app.get('*', (c) => (c.req.path.startsWith('/api/') ? c.notFound() : c.html(indexHtml)));
+  // Read on every navigation, not once at startup: after a rebuild a cached copy would point at
+  // bundles that no longer exist. A missing file (a path with an extension) is a 404, not the
+  // app's HTML served as a script.
+  app.get('*', (c) =>
+    c.req.path.startsWith('/api/') || /\.\w+$/.test(c.req.path)
+      ? c.notFound()
+      : c.html(readFileSync(resolve(webRoot, 'index.html'), 'utf8')),
+  );
 }
 
 const server = serve({ fetch: app.fetch, port, hostname: host }, (info) => {
