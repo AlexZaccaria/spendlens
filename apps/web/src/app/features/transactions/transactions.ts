@@ -51,7 +51,8 @@ export class Transactions {
   readonly kind = input<string>();
   readonly review = input<string>();
   readonly importId = input<string>();
-  /** `all`: every period. Without it and without dates, the list shows the current month. */
+  /** `all`: every period. Without it and without dates (or a search, category or import), the list shows
+   *  the latest data month, capped at the current month, like the dashboard. */
   readonly period = input<string>();
 
   protected readonly limit = signal(PAGE);
@@ -89,8 +90,9 @@ export class Transactions {
    *  rows are shown whatever their dates). */
   private readonly range = computed<{ from?: string; to?: string }>(() => {
     if (this.from() || this.to()) return { from: this.from(), to: this.to() };
-    if (this.period() === 'all' || this.importId()) return {};
-    return monthRange(this.state.today);
+    if (this.period() === 'all' || this.importId() || this.q() || this.category()) return {};
+    const latest = this.state.latestDataMonth();
+    return monthRange(latest && latest < this.state.today ? latest : this.state.today);
   });
 
   /** The period selector: a whole month, everything, or a custom range set by a link. */
