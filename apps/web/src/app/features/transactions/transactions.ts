@@ -51,6 +51,9 @@ export class Transactions {
   readonly kind = input<string>();
   readonly review = input<string>();
   readonly importId = input<string>();
+  /** `all`: every period. Without it and without dates (or a search, category or import), the list shows
+   *  the latest data month, capped at the current month, like the dashboard. */
+  readonly period = input<string>();
 
   protected readonly limit = signal(PAGE);
   protected readonly search = linkedSignal(() => this.q() ?? '');
@@ -59,20 +62,26 @@ export class Transactions {
   protected readonly kindValue = computed<TransactionKind>(() => ((TRANSACTION_KINDS as readonly string[]).includes(this.kind() ?? '') ? (this.kind() as TransactionKind) : 'all'));
   protected readonly reviewOnly = computed(() => this.review() === 'true');
 
-  private readonly list = httpResource<TransactionPage>(() => ({
-    url: `${API}/transactions`,
-    params: clean({
-      q: this.q(),
-      category: this.category(),
-      from: this.from(),
-      to: this.to(),
-      kind: this.kindValue(),
-      review: this.reviewOnly() ? 'true' : undefined,
-      importId: this.importId(),
-      limit: this.limit(),
-      rev: this.revision.value(),
-    }),
-  }));
+  private readonly list = httpResource<TransactionPage>(() => {
+    // The default month depends on /meta (latest data month): wait for it instead of requesting the current month first.
+    const defaultMonth = !(this.from() || this.to() || this.period() === 'all' || this.importId() || this.q() || this.category());
+    const meta = this.state.meta;
+    if (defaultMonth && !meta.hasValue() && !meta.error()) return undefined;
+    return {
+      url: `${API}/transactions`,
+      params: clean({
+        q: this.q(),
+        category: this.category(),
+        from: this.range().from,
+        to: this.range().to,
+        kind: this.kindValue(),
+        review: this.reviewOnly() ? 'true' : undefined,
+        importId: this.importId(),
+        limit: this.limit(),
+        rev: this.revision.value(),
+      }),
+    };
+  });
   protected readonly page = linkedSignal<TransactionPage | undefined, TransactionPage | undefined>({
     source: () => this.list.value(),
     computation: (value, previous) => value ?? previous?.value,
@@ -81,12 +90,20 @@ export class Transactions {
   protected readonly rows = computed(() => this.page()?.items ?? []);
   protected readonly hasMore = computed(() => (this.page()?.total ?? 0) > this.rows().length);
   protected readonly allSelected = computed(() => this.rows().length > 0 && this.rows().every((r) => this.selected().has(r.id)));
-  protected readonly hasFilters = computed(() => !!(this.q() || this.category() || this.from() || this.to() || this.reviewOnly() || this.importId() || this.kindValue() !== 'all'));
+  protected readonly hasFilters = computed(() => !!(this.q() || this.category() || this.from() || this.to() || this.period() === 'all' || this.reviewOnly() || this.importId() || this.kindValue() !== 'all'));
+
+  /** The dates asked for: the link's, every period, or by default the latest data month capped at
+   *  the current month (an import's rows are shown whatever their dates). */
+  private readonly range = computed<{ from?: string; to?: string }>(() => {
+    if (this.from() || this.to()) return { from: this.from(), to: this.to() };
+    if (this.period() === 'all' || this.importId() || this.q() || this.category()) return {};
+    const latest = this.state.latestDataMonth();
+    return monthRange(latest && latest < this.state.today ? latest : this.state.today);
+  });
 
   /** The period selector: a whole month, everything, or a custom range set by a link. */
   protected readonly periodValue = computed(() => {
-    const from = this.from();
-    const to = this.to();
+    const { from, to } = this.range();
     if (!from && !to) return 'all';
     if (from && to) {
       const range = monthRange(monthKeyOf(from));
@@ -95,7 +112,8 @@ export class Transactions {
     return 'custom';
   });
   protected readonly months = computed(() => {
-    const last = this.state.latestDataMonth();
+    const latest = this.state.latestDataMonth();
+    const last = latest > this.state.today ? latest : this.state.today;
     const first = this.state.earliestDataMonth() ?? last;
     const out: string[] = [];
     for (let m = last; m >= first && out.length < 60; m = shiftMonth(m, -1)) out.push(m);
@@ -119,8 +137,8 @@ export class Transactions {
   }
 
   protected setPeriod(value: string): void {
-    if (value === 'all') this.setParams({ from: null, to: null });
-    else if (value !== 'custom') this.setParams({ ...monthRange(value) });
+    if (value === 'all') this.setParams({ from: null, to: null, period: 'all' });
+    else if (value !== 'custom') this.setParams({ ...monthRange(value), period: null });
   }
 
   protected clearFilters(): void {

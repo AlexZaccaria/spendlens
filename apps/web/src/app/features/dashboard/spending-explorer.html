@@ -1,61 +1,61 @@
-<div class="mb-3 flex flex-wrap items-end justify-between gap-3">
+<!-- Title on the left, what the shown level adds up to on the right. -->
+<!-- Two lines on each side, same rhythm: title over hint, amount over the amount as charged. -->
+<div class="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-6">
   <div>
-    <h2 class="text-base font-semibold tracking-tight">{{ t().dashboard.whereMoneyGoes }}</h2>
-    <p class="text-xs text-muted">{{ t().dashboard.explorerHint }}</p>
+    <h2 class="flex items-center gap-2 text-base leading-6 font-semibold tracking-tight"><svg lucideIcon="layout-grid" size="16"></svg>{{ t().dashboard.whereMoneyGoes }}</h2>
+    <p class="text-xs leading-5 text-muted">{{ t().dashboard.explorerHint }}</p>
   </div>
+  @if (tree().children.length) {
+    <div class="text-right" aria-live="polite">
+      <p class="num text-xl leading-6 font-semibold tracking-tight">{{ money(node().totalMinor) }}</p>
+      <p class="num text-xs leading-5 text-muted">{{ original(node(), true) ?? t().dashboard.spentIn(monthName()) }}</p>
+    </div>
+  }
 </div>
 
-<nav [attr.aria-label]="t().dashboard.path" class="mb-3 flex min-h-8 flex-wrap items-center gap-1 text-sm">
-  @if (parent()) {
-    <button type="button" class="icon-btn mr-1 size-8" [attr.aria-label]="t().dashboard.up" [title]="t().dashboard.up" (click)="up()">
-      <svg lucideIcon="chevron-left" size="18"></svg>
-    </button>
-  }
-  @for (step of path(); track step.id; let last = $last) {
-    @if (last) {
-      <span aria-current="page" class="rounded-md px-1.5 py-0.5 font-semibold">{{ step.label }}</span>
-    } @else {
-      <button type="button" class="cursor-pointer rounded-md px-1.5 py-0.5 text-ink-2 hover:bg-surface-2 hover:text-ink" (click)="focusId.set(step.id)">
-        {{ step.label }}
-      </button>
-      <svg lucideIcon="chevron-right" size="14" class="text-muted"></svg>
+<!-- Where you are (once below the whole month) on the left, the level's figures on the right. -->
+@if (tree().children.length) {
+  <div class="mb-4 flex min-h-9 flex-wrap items-center gap-x-6 gap-y-1 border-b border-line pb-3">
+    @if (parent()) {
+      <nav [attr.aria-label]="t().dashboard.path" class="flex flex-wrap items-center gap-1 text-sm">
+        <button type="button" class="icon-btn mr-1 size-8" [attr.aria-label]="t().dashboard.up" [title]="t().dashboard.up" (click)="up()">
+          <svg lucideIcon="chevron-left" size="18"></svg>
+        </button>
+        @for (step of path(); track step.id; let last = $last) {
+          @if (last) {
+            <span aria-current="page" class="rounded-md px-1.5 py-0.5 font-semibold">{{ step.label }}</span>
+          } @else {
+            <button type="button" class="cursor-pointer rounded-md px-1.5 py-0.5 text-ink-2 hover:bg-surface-2 hover:text-ink" (click)="focusId.set(step.id)">
+              {{ step.label }}
+            </button>
+            <svg lucideIcon="chevron-right" size="14" class="text-muted"></svg>
+          }
+        }
+      </nav>
     }
-  }
-</nav>
+    <!-- Facts separated by a middle dot. -->
+    <p class="ml-auto flex flex-wrap items-center justify-end gap-x-2 text-xs text-muted [&>*:not(:first-child)]:before:mr-2 [&>*:not(:first-child)]:before:content-['·']">
+      <span>{{ t().dashboard.transactionsCount(node().txCount) }}</span>
+      @if (parent(); as par) {
+        <span>{{ par.level === 'all' ? t().dashboard.shareOfTotal(share()) : t().dashboard.shareOf(share(), par.label) }}</span>
+      }
+      @if (previous() !== null) {
+        <app-delta [current]="node().totalMinor" [reference]="previous()" [label]="previousLabel()" />
+      }
+      @if (node().refundedMinor > 0) {
+        <span>{{ t().dashboard.refundsShort(money(node().refundedMinor, false)) }}</span>
+      }
+    </p>
+  </div>
+}
 
 @if (tree().children.length) {
   <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-    <app-chart class="h-[28rem] min-h-0 cursor-pointer" [options]="options()" [label]="ariaLabel()" (pick)="onTile($event)" />
+    <app-chart class="h-[28rem] min-h-0 cursor-pointer" [options]="options()" [label]="ariaLabel()" (pick)="onTile($event)" (ready)="onChartReady($event)" />
 
-    <aside class="flex min-w-0 flex-col" aria-live="polite">
-      <div class="flex items-start gap-3">
-        @if (node().level !== 'all') {
-          <app-category-icon [categoryId]="node().categoryId" [size]="36" />
-        }
-        <div class="min-w-0 flex-1">
-          <p class="truncate text-sm font-medium text-ink-2">{{ node().label }}</p>
-          <p class="text-3xl font-semibold tracking-tight">{{ money(node().totalMinor) }}</p>
-          @if (original(node(), true); as charged) {
-            <p class="num text-sm text-ink-2">{{ charged }}</p>
-          }
-        </div>
-      </div>
-      <div class="mt-1.5 flex flex-col gap-0.5 text-xs text-muted">
-        @if (parent(); as par) {
-          <span>{{ t().dashboard.shareOf(i18n.percent(node().totalMinor / (par.totalMinor || 1)), par.label) }} · {{ t().dashboard.transactionsCount(node().txCount) }}</span>
-        } @else {
-          <span>{{ t().dashboard.transactionsCount(node().txCount) }}</span>
-        }
-        @if (previous() !== null) {
-          <app-delta [current]="node().totalMinor" [reference]="previous()" [label]="t().dashboard.vsPreviousShort" />
-        }
-        @if (node().refundedMinor > 0) {
-          <span>{{ t().dashboard.netOfRefunds(money(node().refundedMinor, false)) }}</span>
-        }
-      </div>
-
+    <aside class="flex min-w-0 flex-col">
       @if (rows().length) {
-        <h3 class="mt-5 mb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">{{ t().dashboard.inside }}</h3>
+        <h3 class="mb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">{{ t().dashboard.inside }}</h3>
         <ul class="-mx-2 flex flex-col">
           @for (row of shownRows(); track row.id) {
             <li>
@@ -101,7 +101,7 @@
 
 
       @if (txList().length) {
-        <h3 class="mt-5 mb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">{{ t().dashboard.insideTransactions }}</h3>
+        <h3 class="mb-1.5 text-xs font-semibold tracking-wide text-muted uppercase" [class.mt-5]="rows().length > 0">{{ t().dashboard.insideTransactions }}</h3>
         <ul class="-mx-2 flex flex-col">
           @for (line of shownTx(); track line.id) {
             <li>

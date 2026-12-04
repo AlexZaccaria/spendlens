@@ -74,6 +74,12 @@ import {
   Globe,
   HardDrive,
   Rocket,
+  ArrowDownWideNarrow,
+  ChartColumn,
+  LayoutGrid,
+  Percent,
+  PiggyBank,
+  CheckCheck,
   type IconNode,
 } from 'lucide';
 
@@ -160,4 +166,10 @@ export const ICONS: Readonly<Record<string, IconNode>> = {
   globe: Globe,
   'hard-drive': HardDrive,
   rocket: Rocket,
+  'arrow-down-wide-narrow': ArrowDownWideNarrow,
+  'chart-column': ChartColumn,
+  'layout-grid': LayoutGrid,
+  percent: Percent,
+  'piggy-bank': PiggyBank,
+  'check-check': CheckCheck,
 };

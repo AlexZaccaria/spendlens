@@ -1,5 +1,5 @@
 <div class="card flex flex-col p-5">
-  <h2 class="card-title">{{ t().dashboard.income }}</h2>
+  <h2 class="card-title flex items-center gap-1.5"><svg lucideIcon="banknote" size="14"></svg>{{ t().dashboard.income }}</h2>
   <p class="mt-2 text-3xl font-semibold tracking-tight">{{ money(s().totals.incomeMinor) }}</p>
   @if (charged(s().totals.charged.income); as c) {
     <p class="num text-xs text-ink-2">{{ c }}</p>
@@ -7,7 +7,7 @@
   <app-delta class="mt-auto pt-2" [current]="s().totals.incomeMinor" [reference]="s().previous.incomeMinor || null" [higherIsBetter]="true" />
 </div>
 <div class="card flex flex-col p-5">
-  <h2 class="card-title">{{ t().dashboard.net }}</h2>
+  <h2 class="card-title flex items-center gap-1.5"><svg lucideIcon="piggy-bank" size="14"></svg>{{ t().dashboard.net }}</h2>
   <p class="mt-2 text-3xl font-semibold tracking-tight" [class.text-bad]="s().totals.netMinor < 0">{{ money(s().totals.netMinor) }}</p>
   @if (charged(s().totals.charged.net); as c) {
     <p class="num text-xs text-ink-2">{{ c }}</p>
@@ -15,7 +15,7 @@
   <app-delta class="mt-auto pt-2" [current]="s().totals.netMinor" [reference]="previousNet()" [higherIsBetter]="true" [currency]="s().baseCurrency" />
 </div>
 <div class="card flex flex-col p-5">
-  <h2 class="card-title">{{ t().dashboard.savingsRate }}</h2>
+  <h2 class="card-title flex items-center gap-1.5"><svg lucideIcon="percent" size="14"></svg>{{ t().dashboard.savingsRate }}</h2>
   <p class="mt-2 text-3xl font-semibold tracking-tight">{{ rate() === null ? '—' : i18n.percent(rate()!) }}</p>
   @if (rate() !== null) {
     <div class="mt-auto pt-3">
@@ -25,7 +25,7 @@
     </div>
   }
 </div>
-<a routerLink="/transactions" [queryParams]="{ review: true }" class="card group flex flex-col p-5 transition-colors hover:bg-surface-2">
+<a routerLink="/transactions" [queryParams]="{ review: true, from: s().range.from, to: s().range.to }" class="card group flex flex-col p-5 transition-colors hover:bg-surface-2">
   <h2 class="card-title flex items-center gap-1.5">
     <svg lucideIcon="flag" size="14"></svg>
     {{ t().dashboard.toReview }}

@@ -1,12 +1,12 @@
 import { httpResource } from '@angular/common/http';
 import { computed, inject, linkedSignal, Service } from '@angular/core';
-import { currentMonthKey, monthKeyOf, monthRange, now, shiftMonth, type AiHealth, type Meta, type MonthKey } from '@spendlens/contracts';
+import { currentMonthKey, monthKeyOf, monthRange, shiftMonth, type AiHealth, type Meta, type MonthKey } from '@spendlens/contracts';
 import { API, DataRevision } from './api';
 
 /**
  * App-wide facts (`/api/meta`) and the month the dashboard looks at. The month starts at the
- * latest month that has data — a freshly imported statement of last month opens on last month —
- * and then follows the user's navigation.
+ * current one; while nothing is recorded for it yet, at the latest month that has data (a freshly
+ * imported statement of last month opens on last month). Then it follows the user's navigation.
  */
 @Service()
 export class AppState {
@@ -24,11 +24,9 @@ export class AppState {
     return from ? monthKeyOf(from) : null;
   });
 
-  /** In the first week of a month the previous one is the interesting one: open on it. */
   readonly month = linkedSignal<MonthKey>(() => {
     const latest = this.latestDataMonth();
-    const early = latest === this.today && now().getDate() <= 7 && this.earliestDataMonth() !== latest;
-    return early ? shiftMonth(latest, -1) : latest;
+    return latest < this.today ? latest : this.today;
   });
   readonly range = computed(() => monthRange(this.month()));
   readonly baseCurrency = computed(() => this.meta.value()?.baseCurrency ?? 'EUR');

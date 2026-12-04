@@ -177,9 +177,10 @@ export function summary(db: Db, range: DateRange, baseCurrency: string, today: s
                 ${chargedColumns('amount_minor', 'currency', 'base_amount_minor')}
          FROM transactions
          WHERE kind = 'expense' AND date BETWEEN :from AND :to AND merchant_key IS NOT NULL AND (merchant IS NOT NULL OR source = 'manual')
-         GROUP BY merchant_key HAVING total > 0 ORDER BY total DESC LIMIT 8`,
+         GROUP BY merchant_key HAVING total > 0 ORDER BY total DESC LIMIT :limit`,
       )
-      .all({ ...range }) as ({ name: string; category: string; total: number; count: number } & ChargedColumns)[]
+      // As many rows as the products list beside it.
+      .all({ ...range, limit: PRODUCT_LIMIT }) as ({ name: string; category: string; total: number; count: number } & ChargedColumns)[]
   ).map((m) => ({ name: m.name, categoryId: m.category, totalMinor: Number(m.total), charged: chargedOf(m, baseCurrency, -1), txCount: Number(m.count) }));
 
   const previousProducts = new Map(productTotals(db, prevRange, -1, baseCurrency).map((p) => [p.key, p.totalMinor]));
@@ -228,6 +229,19 @@ export function summary(db: Db, range: DateRange, baseCurrency: string, today: s
     daily,
     largest,
     monthly: sparkMonths.map((month) => ({ month, expenseMinor: Math.max(0, spark.get(month) ?? 0) })),
+    // Each row normalised before the max: on raw text 'YYYY-MM-DD HH:MM:SS' and ISO 'YYYY-MM-DDTHH:MM:SS.sssZ'
+    // compare by their separator, not by time.
+    changedAt: (
+      db
+        .prepare(
+          `SELECT max(at) AS at FROM (
+             SELECT max(strftime('%Y-%m-%dT%H:%M:%fZ', updated_at)) AS at FROM transactions WHERE date BETWEEN :from AND :to
+             UNION ALL
+             SELECT max(deleted_at) AS at FROM transaction_deletions WHERE date BETWEEN :from AND :to
+           )`,
+        )
+        .get({ ...range }) as { at: string | null }
+    ).at,
   };
 }
 

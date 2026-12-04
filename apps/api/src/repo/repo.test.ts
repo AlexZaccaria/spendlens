@@ -144,6 +144,15 @@ describe('analytics', () => {
     );
   });
 
+  it('reports the latest change of the period as ISO, whatever format each row was stored in', () => {
+    const db = openDatabase(':memory:');
+    const [older, newer] = insertTransactions(db, [tx({}), tx({ rawDescription: 'BAR CENTRALE' })]).inserted;
+    const stamp = db.prepare('UPDATE transactions SET updated_at = ? WHERE id = ?');
+    stamp.run('2026-10-20T09:00:00.000Z', older!.id);
+    stamp.run('2026-10-20 10:30:00', newer!.id);
+    assert.equal(summary(db, { from: '2026-10-01', to: '2026-10-31' }, 'EUR', '2026-11-05').changedAt, '2026-10-20T10:30:00.000Z');
+  });
+
   it('compares the month in progress with the same days of the previous month', () => {
     assert.deepEqual(previousRange({ from: '2026-11-01', to: '2026-11-30' }, '2026-11-05'), { from: '2026-10-01', to: '2026-10-05' });
     assert.deepEqual(previousRange({ from: '2026-03-01', to: '2026-03-31' }, '2026-03-31'), { from: '2026-02-01', to: '2026-02-28' });

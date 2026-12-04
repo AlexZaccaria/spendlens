@@ -3,7 +3,7 @@
     <svg lucideIcon="sparkles" size="16"></svg>
     {{ t().dashboard.insights }}
   </h2>
-  @if (insight() && aiReady()) {
+  @if (insight() && aiReady() && !stale()) {
     <button type="button" class="icon-btn size-8" [title]="t().dashboard.insightsRegenerate" [attr.aria-label]="t().dashboard.insightsRegenerate" [disabled]="generating()" (click)="generate.emit()">
       <svg lucideIcon="refresh-cw" size="15" [class.animate-spin]="generating()"></svg>
     </button>
@@ -11,10 +11,24 @@
 </div>
 
 @if (insight(); as ins) {
-  <p class="text-[0.95rem] leading-snug font-medium">{{ i18n.text(ins.headline) }}</p>
-  <ul class="mt-4 flex flex-col gap-3">
+  @if (stale()) {
+    <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface-2 px-3.5 py-2.5 text-sm" role="status">
+      <span class="flex items-center gap-2 text-ink-2">
+        <svg lucideIcon="triangle-exclamation-point" size="15" class="shrink-0" style="color: var(--status-warning)"></svg>
+        {{ t().dashboard.insightsStale }}
+      </span>
+      @if (aiReady()) {
+        <button type="button" class="btn-outline btn-sm ml-auto" [disabled]="generating()" (click)="generate.emit()">
+          <svg [lucideIcon]="generating() ? 'loader-circle' : 'refresh-cw'" size="14" [class.animate-spin]="generating()"></svg>
+          {{ t().dashboard.insightsRegenerate }}
+        </button>
+      }
+    </div>
+  }
+  <p class="max-w-4xl text-lg leading-snug font-semibold tracking-tight text-balance">{{ i18n.text(ins.headline) }}</p>
+  <ul class="mt-4 grid gap-x-8 gap-y-3 md:grid-cols-2">
     @for (b of ins.bullets; track $index) {
-      <li class="flex gap-2.5 text-sm text-ink-2">
+      <li class="flex gap-2.5 text-sm leading-relaxed text-ink-2">
         <svg
           [lucideIcon]="b.tone === 'positive' ? 'circle-check' : b.tone === 'negative' ? 'circle-exclamation-point' : 'info'"
           size="16"
@@ -25,10 +39,10 @@
       </li>
     }
   </ul>
-  <p class="mt-auto pt-4 text-[0.7rem] text-muted">{{ t().dashboard.insightsBy(ins.model) }} · {{ i18n.date(ins.generatedAt, 'medium') }}</p>
+  <p class="mt-4 text-[0.7rem] text-muted">{{ t().dashboard.insightsBy(ins.model) }} · {{ i18n.date(ins.generatedAt, 'medium') }}</p>
 } @else {
-  <div class="flex flex-1 flex-col items-start justify-center gap-4">
-    <p class="text-sm text-ink-2">{{ demo() ? t().dashboard.insightsDemo : t().dashboard.insightsEmpty }}</p>
+  <div class="flex flex-wrap items-center gap-4">
+    <p class="max-w-2xl flex-1 text-sm text-ink-2">{{ demo() ? t().dashboard.insightsDemo : t().dashboard.insightsEmpty }}</p>
     @if (aiReady()) {
       <button type="button" class="btn-primary" [disabled]="generating() || !hasSpending()" (click)="generate.emit()">
         <svg [lucideIcon]="generating() ? 'loader-circle' : 'sparkles'" size="16" [class.animate-spin]="generating()"></svg>

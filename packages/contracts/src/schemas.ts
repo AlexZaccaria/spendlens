@@ -206,6 +206,8 @@ export const summarySchema = z.object({
   largest: z.array(transactionSchema),
   /** Spending of the 12 months ending with the range's month, oldest first (sparkline). */
   monthly: z.array(z.object({ month: monthKeySchema, expenseMinor: z.number().int() })),
+  /** Last time a transaction of the period was added or edited: an analysis older than this is stale. */
+  changedAt: z.string().nullable(),
 });
 export type Summary = z.infer<typeof summarySchema>;
 

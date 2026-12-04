@@ -213,4 +213,25 @@ export const MIGRATIONS: readonly string[] = [
      SET currency = coalesce((SELECT json_extract(value, '$') FROM settings WHERE key = 'baseCurrency'), 'EUR')
    WHERE kind = 'fixed';
   `,
+
+  // v6 — a deleted transaction leaves its date and the time of deletion, so an analysis of that
+  // period can tell its figures changed. A trigger covers every path (cascades and resets included).
+  /* sql */ `
+  CREATE TABLE transaction_deletions (
+    date       TEXT NOT NULL,
+    deleted_at TEXT NOT NULL
+  ) STRICT;
+  CREATE INDEX transaction_deletions_date ON transaction_deletions (date);
+  CREATE TRIGGER transactions_deletion_log AFTER DELETE ON transactions BEGIN
+    INSERT INTO transaction_deletions (date, deleted_at) VALUES (old.date, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  `,
+
+  // v7 — moving a transaction to another date removes it from its old period, like a deletion: log the old date.
+  // Deletions made before v6 were never recorded and cannot be recovered.
+  /* sql */ `
+  CREATE TRIGGER transactions_date_change_log AFTER UPDATE OF date ON transactions WHEN old.date <> new.date BEGIN
+    INSERT INTO transaction_deletions (date, deleted_at) VALUES (old.date, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  `,
 ];

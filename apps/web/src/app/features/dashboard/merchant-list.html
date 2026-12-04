@@ -1,4 +1,4 @@
-<h2 class="mb-3 text-base font-semibold tracking-tight">{{ t().dashboard.topMerchants }}</h2>
+<h2 class="mb-3 flex items-center gap-2 text-base font-semibold tracking-tight"><svg lucideIcon="store" size="16"></svg>{{ t().dashboard.topMerchants }}</h2>
 <ol class="flex flex-col gap-1">
   @for (m of rows(); track m.name) {
     <li>
