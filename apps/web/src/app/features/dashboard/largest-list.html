@@ -1,4 +1,4 @@
-<h2 class="mb-3 text-base font-semibold tracking-tight">{{ t().dashboard.largest }}</h2>
+<h2 class="mb-3 flex items-center gap-2 text-base font-semibold tracking-tight"><svg lucideIcon="arrow-down-wide-narrow" size="16"></svg>{{ t().dashboard.largest }}</h2>
 <ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
   @for (tx of items(); track tx.id; let i = $index) {
     <li class="flex flex-col gap-3 rounded-xl border border-line p-3.5">

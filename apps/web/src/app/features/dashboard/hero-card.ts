@@ -2,16 +2,17 @@ import { Component, computed, inject, input } from '@angular/core';
 import { monthKeyOf, todayIso, type Summary } from '@spendlens/contracts';
 import { chargedAmount } from '../../core/amounts';
 import { I18n } from '../../core/i18n/i18n';
+import { Icon } from '../../ui/icon';
 import { Delta } from '../../ui/delta';
 import { Sparkline } from '../../ui/sparkline';
 
 /** The one number the dashboard leads with: what this month cost, and how that compares. */
 @Component({
   selector: 'app-hero-card',
-  imports: [Delta, Sparkline],
+  imports: [Delta, Icon, Sparkline],
   host: { class: 'card flex flex-col p-6' },
   template: `
-    <h2 class="card-title first-letter:uppercase">{{ t().dashboard.spentIn(i18n.month(month(), 'long')) }}</h2>
+    <h2 class="card-title flex items-center gap-1.5 first-letter:uppercase"><svg lucideIcon="wallet" size="14"></svg>{{ t().dashboard.spentIn(i18n.month(month(), 'long')) }}</h2>
     <p class="mt-2 text-5xl font-semibold tracking-tight sm:text-6xl">{{ i18n.money(s().totals.expenseMinor, s().baseCurrency, { whole: true }) }}</p>
     @if (charged(); as c) {
       <p class="num mt-1 text-sm text-ink-2">{{ c }}</p>

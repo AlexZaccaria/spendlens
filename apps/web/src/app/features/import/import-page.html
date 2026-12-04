@@ -143,7 +143,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface-2/50 px-5 py-3">
             <p class="text-sm font-medium">{{ t().import.done(o.imported, o.duplicates, o.failed) }}</p>
             @if (o.imported > 0) {
-              <a routerLink="/transactions" [queryParams]="{ review: true }" class="btn-outline btn-sm"><svg lucideIcon="flag" size="13"></svg>{{ t().import.review }}</a>
+              <a routerLink="/transactions" [queryParams]="{ review: true, period: 'all' }" class="btn-outline btn-sm"><svg lucideIcon="flag" size="13"></svg>{{ t().import.review }}</a>
             }
           </div>
         }

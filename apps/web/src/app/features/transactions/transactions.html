@@ -55,14 +55,15 @@
     <select appCategoryOptions [allowRoots]="true" [placeholder]="t().transactions.allCategories" [selectedValue]="category()" (change)="setParams({ category: $any($event.target).value || null })"></select>
   </label>
 
-  <div role="radiogroup" [attr.aria-label]="t().transactions.kind.all" class="flex rounded-lg border border-line bg-surface p-0.5 text-sm">
+  <!-- Grows to fill whatever its row leaves, its options sharing the width. -->
+  <div role="radiogroup" [attr.aria-label]="t().transactions.kind.all" class="flex min-w-fit flex-1 rounded-lg border border-line bg-surface p-0.5 text-sm">
     @for (k of kinds; track k) {
       <button
         type="button"
         role="radio"
         [attr.aria-checked]="kindValue() === k"
         (click)="setParams({ kind: k === 'all' ? null : k })"
-        class="h-8 cursor-pointer rounded-md px-2.5 font-medium text-muted transition-colors hover:text-ink aria-checked:bg-surface-2 aria-checked:text-ink"
+        class="h-8 flex-1 cursor-pointer rounded-md px-2.5 font-medium whitespace-nowrap text-muted transition-colors hover:text-ink aria-checked:bg-surface-2 aria-checked:text-ink"
       >
         {{ t().transactions.kind[k] }}
       </button>
@@ -73,8 +74,8 @@
     type="button"
     class="btn-outline"
     [attr.aria-pressed]="reviewOnly()"
-    [class.!bg-ink]="reviewOnly()"
-    [class.!text-page]="reviewOnly()"
+    [class.!border-ink-2]="reviewOnly()"
+    [class.!bg-surface-3]="reviewOnly()"
     (click)="setParams({ review: reviewOnly() ? null : true })"
   >
     <svg lucideIcon="flag" size="15"></svg>
@@ -93,54 +94,72 @@
 </div>
 
 @if (selected().size > 0) {
-  <div class="sticky top-16 z-20 mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-ink px-3 py-2 text-sm text-page shadow-lg lg:top-4">
-    <span class="mr-2 font-medium">{{ t().transactions.selected(selected().size) }}</span>
+  <!-- Same surface as the cards, lifted by its shadow: an action bar, not a banner. -->
+  <div class="sticky top-16 z-20 mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm shadow-lg lg:top-4">
+    <span class="mr-2 flex items-center gap-2 font-medium"><svg lucideIcon="check" size="15" class="text-muted"></svg>{{ t().transactions.selected(selected().size) }}</span>
     <label class="w-56">
       <span class="sr-only">{{ t().transactions.moveTo }}</span>
-      <select appCategoryOptions [placeholder]="t().transactions.moveTo" class="!border-white/20 !bg-white/10 !text-page" (change)="bulkCategory($event)"></select>
+      <select appCategoryOptions [placeholder]="t().transactions.moveTo" (change)="bulkCategory($event)"></select>
     </label>
-    <button type="button" class="btn h-9 bg-white/10 hover:bg-white/20" (click)="bulk({ needsReview: false })">
+    <button type="button" class="btn-outline h-9" (click)="bulk({ needsReview: false })">
       <svg lucideIcon="check" size="15"></svg>
       {{ t().transactions.markReviewed }}
     </button>
-    <button type="button" class="btn ml-auto h-9 hover:bg-white/10" (click)="clearSelection()" [attr.aria-label]="t().common.close">
+    <button type="button" class="icon-btn ml-auto size-9" (click)="clearSelection()" [attr.aria-label]="t().common.close">
       <svg lucideIcon="x" size="15"></svg>
     </button>
   </div>
 }
 
 <div class="card overflow-hidden transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
-  <table class="w-full text-sm">
+  <!-- Fixed layout: date, category and amount get their width, the description takes the rest. -->
+  <table class="w-full table-fixed text-sm">
     <thead class="border-b border-line bg-surface-2/60 text-left text-xs text-muted">
       <tr>
-        <th scope="col" class="w-10 py-2.5 pl-4">
-          <input type="checkbox" class="size-4 accent-[var(--ink)]" [checked]="allSelected()" (change)="toggleAll()" [attr.aria-label]="t().transactions.selectAll" />
+        <!-- Date and selection share one column: the date, and under it a toggle as wide as the column. -->
+        <th scope="col" class="w-24 py-2.5 pr-3 pl-4 align-top font-medium sm:w-28">
+          {{ t().transactions.date }}
+          <button
+            type="button"
+            class="mt-1.5 flex h-6 w-full cursor-pointer items-center justify-center rounded-md border border-line text-muted transition-colors hover:text-ink aria-pressed:border-ink-2 aria-pressed:bg-surface-3 aria-pressed:text-ink"
+            [attr.aria-pressed]="allSelected()"
+            [attr.aria-label]="t().transactions.selectAll"
+            [title]="t().transactions.selectAll"
+            (click)="toggleAll()"
+          >
+            <svg lucideIcon="check-check" size="14"></svg>
+          </button>
         </th>
-        <th scope="col" class="hidden w-28 py-2.5 font-medium sm:table-cell">{{ t().transactions.date }}</th>
         <th scope="col" class="py-2.5 font-medium">{{ t().transactions.description }}</th>
-        <th scope="col" class="hidden py-2.5 font-medium md:table-cell">{{ t().transactions.category }}</th>
-        <th scope="col" class="py-2.5 pr-4 text-right font-medium">{{ t().transactions.amount }}</th>
+        <th scope="col" class="hidden w-36 py-2.5 font-medium lg:table-cell xl:w-44 2xl:w-52">{{ t().transactions.category }}</th>
+        <th scope="col" class="w-32 py-2.5 pr-4 text-right font-medium">{{ t().transactions.amount }}</th>
       </tr>
     </thead>
     <tbody class="divide-y divide-line">
       @for (tx of rows(); track tx.id) {
         <tr class="group cursor-pointer transition-colors hover:bg-surface-2/70" [class.bg-surface-2]="selected().has(tx.id)" (click)="editing.set(tx)">
-          <td class="py-3 pl-4 align-top" (click)="$event.stopPropagation()">
-            <input type="checkbox" class="mt-1 size-4 accent-[var(--ink)]" [checked]="selected().has(tx.id)" (change)="toggle(tx.id)" [attr.aria-label]="t().transactions.selectRow" />
+          <td class="py-3 pr-3 pl-4 align-top text-ink-2" (click)="$event.stopPropagation()">
+            <span class="num block text-xs whitespace-nowrap sm:text-sm">{{ i18n.date(tx.date, 'medium') }}</span>
+            <button
+              type="button"
+              class="mt-1.5 flex h-6 w-full cursor-pointer items-center justify-center rounded-md border border-line text-muted transition-colors hover:text-ink aria-pressed:border-ink-2 aria-pressed:bg-surface-3 aria-pressed:text-ink"
+              [attr.aria-pressed]="selected().has(tx.id)"
+              [attr.aria-label]="t().transactions.selectRow"
+              [title]="t().transactions.selectRow"
+              (click)="toggle(tx.id)"
+            >
+              <svg lucideIcon="check" size="14"></svg>
+            </button>
           </td>
-          <td class="hidden py-3 align-top text-ink-2 sm:table-cell">
-            <span class="num whitespace-nowrap">{{ i18n.date(tx.date, 'medium') }}</span>
-          </td>
-          <td class="max-w-0 py-3 pr-3 align-top">
+          <td class="py-3 pr-3 align-top">
             <div class="flex items-start gap-3">
-              <app-category-icon class="mt-0.5 md:hidden" [categoryId]="tx.categoryId" [size]="28" />
+              <app-category-icon class="mt-0.5 lg:hidden" [categoryId]="tx.categoryId" [size]="28" />
               <div class="min-w-0">
                 <button type="button" class="block max-w-full truncate text-left font-medium hover:underline" (click)="$event.stopPropagation(); editing.set(tx)">
                   {{ i18n.text(tx.title) }}
                 </button>
                 <p class="truncate font-mono text-[0.7rem] text-muted" [title]="tx.rawDescription">{{ tx.rawDescription }}</p>
                 <p class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-ink-2">
-                  <span class="num sm:hidden">{{ i18n.date(tx.date, 'short') }}</span>
                   @if (tx.merchant) {
                     <span class="inline-flex items-center gap-1"><svg lucideIcon="store" size="12"></svg>{{ tx.merchant }}</span>
                   }
@@ -162,8 +181,8 @@
               </div>
             </div>
           </td>
-          <td class="hidden py-3 align-top md:table-cell">
-            <span class="inline-flex items-center gap-2">
+          <td class="hidden py-3 pr-3 align-top lg:table-cell">
+            <span class="flex items-center gap-2">
               <app-category-icon [categoryId]="tx.categoryId" [size]="24" />
               <span class="text-ink-2">{{ i18n.category(tx.categoryId) }}</span>
             </span>
@@ -175,13 +194,13 @@
               <span class="num block text-xs text-muted">{{ a.original }}</span>
             }
             @if (page()?.matchedBaseMinor?.[tx.id]; as part) {
-              <span class="num block text-xs text-ink-2">{{ t().transactions.ofWhich(i18n.money(part, state.baseCurrency()), i18n.category(category() ?? '')) }}</span>
+              <span class="num block text-xs whitespace-normal text-ink-2">{{ t().transactions.ofWhich(i18n.money(part, state.baseCurrency()), i18n.category(category() ?? '')) }}</span>
             }
           </td>
         </tr>
       } @empty {
         <tr>
-          <td colspan="5" class="px-4 py-16 text-center text-sm text-muted">
+          <td colspan="4" class="px-4 py-16 text-center text-sm text-muted">
             @if (loading()) {
               {{ t().common.loading }}
             } @else {

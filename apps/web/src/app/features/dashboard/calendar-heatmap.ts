@@ -2,12 +2,13 @@ import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { todayIso, type Summary } from '@spendlens/contracts';
 import { I18n } from '../../core/i18n/i18n';
+import { Icon } from '../../ui/icon';
 import { Theme } from '../../core/theme';
 
 /** Day-by-day spending on the sequential blue ramp: one hue, darker = more. */
 @Component({
   selector: 'app-calendar-heatmap',
-  imports: [RouterLink],
+  imports: [Icon, RouterLink],
   host: { class: 'card flex flex-col p-5' },
   templateUrl: './calendar-heatmap.html',
 })

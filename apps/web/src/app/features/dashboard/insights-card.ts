@@ -1,4 +1,4 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Icon } from '../../ui/icon';
 import type { Insight } from '@spendlens/contracts';
@@ -20,5 +20,12 @@ export class InsightsCard {
   readonly demo = input(false);
   readonly generating = input(false);
   readonly hasSpending = input(true);
+  /** When the period's transactions last changed: an older analysis quotes figures that moved. */
+  readonly changedAt = input<string | null>(null);
+  protected readonly stale = computed(() => {
+    const ins = this.insight();
+    const changed = this.changedAt();
+    return !!ins && !!changed && changed > ins.generatedAt;
+  });
   readonly generate = output<void>();
 }

@@ -51,6 +51,8 @@ export class Transactions {
   readonly kind = input<string>();
   readonly review = input<string>();
   readonly importId = input<string>();
+  /** `all`: every period. Without it and without dates, the list shows the current month. */
+  readonly period = input<string>();
 
   protected readonly limit = signal(PAGE);
   protected readonly search = linkedSignal(() => this.q() ?? '');
@@ -64,8 +66,8 @@ export class Transactions {
     params: clean({
       q: this.q(),
       category: this.category(),
-      from: this.from(),
-      to: this.to(),
+      from: this.range().from,
+      to: this.range().to,
       kind: this.kindValue(),
       review: this.reviewOnly() ? 'true' : undefined,
       importId: this.importId(),
@@ -81,12 +83,19 @@ export class Transactions {
   protected readonly rows = computed(() => this.page()?.items ?? []);
   protected readonly hasMore = computed(() => (this.page()?.total ?? 0) > this.rows().length);
   protected readonly allSelected = computed(() => this.rows().length > 0 && this.rows().every((r) => this.selected().has(r.id)));
-  protected readonly hasFilters = computed(() => !!(this.q() || this.category() || this.from() || this.to() || this.reviewOnly() || this.importId() || this.kindValue() !== 'all'));
+  protected readonly hasFilters = computed(() => !!(this.q() || this.category() || this.from() || this.to() || this.period() === 'all' || this.reviewOnly() || this.importId() || this.kindValue() !== 'all'));
+
+  /** The dates asked for: the link's, every period, or by default the current month (an import's
+   *  rows are shown whatever their dates). */
+  private readonly range = computed<{ from?: string; to?: string }>(() => {
+    if (this.from() || this.to()) return { from: this.from(), to: this.to() };
+    if (this.period() === 'all' || this.importId()) return {};
+    return monthRange(this.state.today);
+  });
 
   /** The period selector: a whole month, everything, or a custom range set by a link. */
   protected readonly periodValue = computed(() => {
-    const from = this.from();
-    const to = this.to();
+    const { from, to } = this.range();
     if (!from && !to) return 'all';
     if (from && to) {
       const range = monthRange(monthKeyOf(from));
@@ -95,7 +104,8 @@ export class Transactions {
     return 'custom';
   });
   protected readonly months = computed(() => {
-    const last = this.state.latestDataMonth();
+    const latest = this.state.latestDataMonth();
+    const last = latest > this.state.today ? latest : this.state.today;
     const first = this.state.earliestDataMonth() ?? last;
     const out: string[] = [];
     for (let m = last; m >= first && out.length < 60; m = shiftMonth(m, -1)) out.push(m);
@@ -119,8 +129,8 @@ export class Transactions {
   }
 
   protected setPeriod(value: string): void {
-    if (value === 'all') this.setParams({ from: null, to: null });
-    else if (value !== 'custom') this.setParams({ ...monthRange(value) });
+    if (value === 'all') this.setParams({ from: null, to: null, period: 'all' });
+    else if (value !== 'custom') this.setParams({ ...monthRange(value), period: null });
   }
 
   protected clearFilters(): void {

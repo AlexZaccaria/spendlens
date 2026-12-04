@@ -3,12 +3,13 @@ import { RouterLink } from '@angular/router';
 import { getCategory, type Summary } from '@spendlens/contracts';
 import { chargedAmount } from '../../core/amounts';
 import { I18n } from '../../core/i18n/i18n';
+import { Icon } from '../../ui/icon';
 import { slotVar } from '../../core/palette';
 import { CategoryIcon } from '../../ui/category-icon';
 
 @Component({
   selector: 'app-merchant-list',
-  imports: [CategoryIcon, RouterLink],
+  imports: [CategoryIcon, Icon, RouterLink],
   host: { class: 'card flex flex-col p-5' },
   templateUrl: './merchant-list.html',
 })

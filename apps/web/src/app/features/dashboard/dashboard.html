@@ -40,19 +40,20 @@
     <app-product-list class="lg:col-span-6" [summary]="s" />
     <app-merchant-list class="lg:col-span-6" [summary]="s" />
 
-    <app-spending-explorer class="lg:col-span-12" [summary]="s" [transactions]="expenses() ?? []" />
-
     <app-insights-card
-      class="lg:col-span-4"
+      class="lg:col-span-12"
       [insight]="insight()"
+      [changedAt]="s.changedAt"
       [aiReady]="state.aiReady()"
       [demo]="auth.isDemo()"
       [generating]="generating()"
       [hasSpending]="s.totals.expenseMinor > 0"
       (generate)="generateInsight()"
     />
+
+    <app-spending-explorer class="lg:col-span-12" [summary]="s" [transactions]="expenses() ?? []" />
     @if (trend(); as tr) {
-      <app-trend-chart class="lg:col-span-8" [trend]="tr" [month]="state.month()" />
+      <app-trend-chart class="lg:col-span-12" [trend]="tr" [month]="state.month()" />
     }
 
     <app-recurring-list class="lg:col-span-7" [items]="recurring()" />
