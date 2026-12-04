@@ -86,8 +86,8 @@ export class Transactions {
   protected readonly allSelected = computed(() => this.rows().length > 0 && this.rows().every((r) => this.selected().has(r.id)));
   protected readonly hasFilters = computed(() => !!(this.q() || this.category() || this.from() || this.to() || this.period() === 'all' || this.reviewOnly() || this.importId() || this.kindValue() !== 'all'));
 
-  /** The dates asked for: the link's, every period, or by default the current month (an import's
-   *  rows are shown whatever their dates). */
+  /** The dates asked for: the link's, every period, or by default the latest data month capped at
+   *  the current month (an import's rows are shown whatever their dates). */
   private readonly range = computed<{ from?: string; to?: string }>(() => {
     if (this.from() || this.to()) return { from: this.from(), to: this.to() };
     if (this.period() === 'all' || this.importId() || this.q() || this.category()) return {};
