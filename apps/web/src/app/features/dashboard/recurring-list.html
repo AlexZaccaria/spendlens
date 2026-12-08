@@ -16,10 +16,11 @@
 </div>
 <ul class="-mx-2 flex flex-col">
   @for (item of shown(); track item.id) {
-    <li>
+    <!-- The row opens the editor; a due charge gets its own button beside it, not inside it. -->
+    <li class="flex items-center gap-1">
       <button
         type="button"
-        class="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-surface-2"
+        class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-surface-2"
         [class.opacity-50]="!item.active"
         (click)="editing.set(item)"
       >
@@ -28,7 +29,11 @@
           <span class="block truncate text-sm font-medium">{{ item.merchant }}</span>
           <span class="block truncate text-xs text-muted">
             {{ t().dashboard.fixed.cadences[item.cadenceDays] }} ·
-            {{ item.active ? t().dashboard.nextCharge(i18n.date(item.nextDate, 'short')) : t().dashboard.inactive }}
+            @if (due(item)) {
+              <span class="font-medium text-ink">{{ t().dashboard.dueCharge(i18n.date(item.nextDate, 'short')) }}</span>
+            } @else {
+              {{ item.active ? t().dashboard.nextCharge(i18n.date(item.nextDate, 'short')) : t().dashboard.inactive }}
+            }
             @if (item.source === 'manual') {
               · {{ t().dashboard.declared }}
             }
@@ -41,6 +46,18 @@
           }
         </span>
       </button>
+      @if (due(item)) {
+        <button
+          type="button"
+          class="btn-outline btn-sm shrink-0"
+          [disabled]="recording().has(item.id)"
+          [attr.aria-label]="t().dashboard.fixed.recordLabel(item.merchant, i18n.date(item.nextDate, 'short'))"
+          (click)="record(item)"
+        >
+          <svg lucideIcon="plus" size="14"></svg>
+          {{ t().dashboard.fixed.record }}
+        </button>
+      }
     </li>
   } @empty {
     <li class="py-8 text-center text-sm text-muted">—</li>

@@ -66,6 +66,9 @@ describe('declared and excluded fixed costs', () => {
     // Paid on the day it falls due: the next charge is the following one.
     insertTransactions(db, [charge('2026-12-03', 'Mario Rossi', 850, 'housing.rent')]);
     assert.equal(listRecurring(db, '2026-12-03')[0]!.nextDate, '2027-01-03');
+
+    // Not paid when due: the charge stays due, it does not slide to the next month.
+    assert.equal(listRecurring(db, '2027-01-10')[0]!.nextDate, '2027-01-03');
   });
 
   it('replaces a detected charge with the declared one, and leaves out an excluded one until restored', () => {

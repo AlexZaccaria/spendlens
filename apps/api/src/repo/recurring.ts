@@ -161,8 +161,9 @@ function declared(db: Db, rule: RuleRow, today: string, base: string): Found {
     )
     .all(rule.merchant_key, amount, Math.round(amount * AMOUNT_TOLERANCE)) as { id: string; date: string }[];
   const lastDate = payments.at(-1)?.date ?? null;
-  // A charge paid today is settled: the next one is the following.
-  const from = lastDate && addDays(lastDate, 1) > today ? addDays(lastDate, 1) : today;
+  // The first charge after the last payment, even when past: an unpaid charge stays due, it is not
+  // skipped for the next one. Before any payment the series starts at the date the user gave.
+  const from = lastDate ? addDays(lastDate, 1) : today;
   return {
     ids: payments.map((p) => p.id),
     item: {
